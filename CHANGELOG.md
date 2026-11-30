@@ -1,5 +1,11 @@
 # Changelog
 
+## EMOM con complex y minutos compartidos
+- «CADA 1'45" - 6 RONDAS» (también 1:45, 90", EVERY 2:30 x 5) es un intervalo de 1'45" × 6, no 45 minutos.
+- «CLEAN COMPLEX» y «1 Power Clean + 2 Front Squat» se hacen dentro del mismo intervalo; un AMRAP tras la fuerza es un WOD.
+- En ✎ Estructura de un EMOM: casilla «Todos los ejercicios en cada intervalo (complex)», casilla por ejercicio «En el mismo intervalo que el anterior» y línea «Así queda: 6 rondas × 1 intervalo de 1'45" = 10'30"». Los cambios se aplican al momento; tocar rondas o minutos manda lo último que cambias.
+- Sueño del Atajo: si Atajos cuela la noche anterior, Forja la descuenta; envíos de más de 14 h se descartan.
+
 ## Ritmo con tiempo en movimiento
 - El ritmo usaba el tiempo total (con paradas en semáforos): la carrera del domingo salía a 7:04/km. Ahora usa el tiempo en movimiento del reloj (6:08/km) en Progreso, «Tu carrera», el detalle, la lista, el resumen para compartir y el cálculo de tus ritmos (VDOT).
 - El detalle de la carrera indica cuántos minutos de pausa se han descontado.

@@ -17,6 +17,7 @@ export interface ParsedItem {
   notes?: string;
   round?: number;                // ronda/intervalo al que pertenece cuando cada ronda es distinta
   loadsByRound?: number[];       // kg de cada ronda cuando la ronda tipo se repite con pesos distintos
+  withPrev?: boolean;            // EMOM: se hace en el mismo intervalo que el ejercicio anterior (complex «A + B»)
 }
 
 export interface ParsedSection {

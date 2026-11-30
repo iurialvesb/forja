@@ -136,5 +136,13 @@ test('Complex: hoja de registro con una ronda por intervalo y los 3 movimientos 
   const p = parseWorkoutText(`FUERZA\nCLEAN COMPLEX\nCADA 1'45” - 6 RONDAS\n1 CLEAN\n1 JERK\n2 FRONT SQUAT`);
   const b = buildBlock(p.sections[0] as any);
   assert.equal(b.together, true); assert.equal(b.rounds, 6); assert.equal(b.groups.length, 6);
-  assert.equal(b.groups[0].rows.length, 3); assert.match(b.groups[1].label, /Ronda 2 · 1'45–3'30/);
+  assert.equal(b.groups[0].rows.length, 3); assert.match(b.groups[1].label, /1'45–3'30 · R2/);
+});
+
+test('EMOM con complex «A + B» en un minuto y otro ejercicio en el siguiente', () => {
+  const p = parseWorkoutText(`EMOM 12'\n1 Power Clean + 2 Front Squat\n10 Burpees`);
+  const s = p.sections[0];
+  assert.equal(s.items.length, 3); assert.equal(s.items[1].withPrev, true); assert.equal(s.rounds, 6);
+  const b = buildBlock(s as any);
+  assert.equal(b.groups.length, 12); assert.equal(b.groups[0].rows.length, 2); assert.equal(b.groups[1].rows.length, 1);
 });

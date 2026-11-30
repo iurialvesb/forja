@@ -325,6 +325,19 @@ await shot('#/entrenos', '05k-jerk-intervalos', async () => {
   await page.evaluate(() => document.querySelectorAll('*').forEach((n) => { if (n.scrollHeight > n.clientHeight + 50 && getComputedStyle(n).overflowY !== 'visible') n.scrollTop = n.scrollHeight * 0.62; }));
   await page.waitForTimeout(200);
 });
+await shot('#/entrenos', '05l-complex', async () => {
+  await page.goto('http://forja.test/index.html#/inicio'); await page.waitForTimeout(200); await page.goto('http://forja.test/index.html#/entrenos'); await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Registrar entreno' }).first().click(); await page.waitForTimeout(450); await page.getByRole('button', { name: /Pegar texto/ }).click(); await page.waitForTimeout(300);
+  await page.fill('#wtext', "FUERZA / Técnica\nCLEAN COMPLEX\nCADA 1'45” - 6 RONDAS\n1 CLEAN\n1 JERK\n2 FRONT SQUAT\n\nAMRAP 16'\n* 60 saltos simples\n* 15 DEVIL PRESS (1x 12,5kg)\n* 15 WB\n* 15 Pull UP"); await page.waitForTimeout(400);
+  await page.getByRole('button', { name: 'Registrar', exact: true }).click(); await page.waitForSelector('#logger'); await page.waitForTimeout(300);
+  const txt = await page.locator('#logger').innerText();
+  const groups = (txt.match(/· R\d/g) ?? []).length;
+  if (!/1'45–3'30 · R2/.test(txt) || groups !== 6) errors.push(`complex: ${groups} intervalos, ${txt.slice(0, 400)}`); else console.log('Complex 6 × 1\'45" OK');
+  await page.getByRole('button', { name: '✎ Estructura' }).first().click(); await page.waitForTimeout(200);
+  const sum = await page.locator('#logger').innerText();
+  if (!/6 rondas × 1 intervalo de 1'45" = 10'30"/.test(sum)) errors.push(`resumen complex: ${sum.match(/Así queda:.*/)?.[0]}`); else console.log('Resumen de estructura OK');
+  await page.screenshot({ path: `${OUT}/05l-complex-estructura.png` });
+});
 { // Registrar comida: interpretación instantánea en el móvil
   await page.goto('http://forja.test/index.html#/inicio'); await page.waitForTimeout(200); await page.goto('http://forja.test/index.html#/nutricion/hoy'); await page.waitForTimeout(700);
   await page.locator('.addf').first().click(); await page.waitForTimeout(300); await page.getByRole('button', { name: 'Escribir' }).click(); await page.waitForTimeout(400);

@@ -30,6 +30,7 @@ export interface LogGroup { id: string; label: string; rows: LogRow[] }
 export interface LogTemplateRow { exercise: string; unit: LogUnit; target?: number; scheme?: number[]; targetKg?: number; targetPct?: number; targetText?: string; rest?: boolean; notes?: string;
   round?: number;                // ronda/intervalo concreto cuando cada ronda es distinta
   kgByRound?: number[];          // peso de cada ronda cuando la ronda tipo se repite con pesos distintos
+  withPrev?: boolean;            // EMOM: mismo intervalo que el ejercicio anterior (complex)
 }
 export interface LogBlock {
   id: string;
@@ -96,7 +97,7 @@ function rowFromItem(it: ParsedItem): LogTemplateRow {
     targetKg: it.loadKg, targetPct: pct ? Number(pct[1].replace(',', '.')) : undefined,
     targetText: it.loadText && !pct ? it.loadText : undefined, notes: it.notes,
     scheme: schemeOf(it.repScheme).length > 1 ? schemeOf(it.repScheme) : undefined,
-    round: it.round, kgByRound: it.loadsByRound,
+    round: it.round, kgByRound: it.loadsByRound, withPrev: it.withPrev || undefined,
   };
 }
 
@@ -134,24 +135,21 @@ export function regroup(b: LogBlock) {
   if (!t.length) return b;
   const schemes = t.map((x) => x.scheme ?? []);
   if (b.format === 'emom') {
-    if (b.together) {
-      const rounds = b.durationMin ? Math.max(1, Math.round((b.durationMin * 60) / iv)) : b.rounds ?? 1;
-      b.rounds = rounds;
-      for (let r = 0; r < rounds; r++) {
-        const a = (r * iv) / 60, z = ((r + 1) * iv) / 60;
-        const f = (m: number) => `${Math.floor(m)}${m % 1 ? `'${String(Math.round((m % 1) * 60)).padStart(2, '0')}` : ''}`;
-        b.groups.push({ id: nid('g'), label: `Ronda ${r + 1} · ${f(a)}–${f(z)}`, rows: t.map((row) => rowFromTemplate(row, undefined, r)) });
-      }
-      return b;
-    }
-    const slots = t.length;
-    const rounds = b.durationMin ? Math.max(1, Math.floor((b.durationMin * 60) / iv / slots)) : b.rounds ?? 1;   // la duración manda
+    // Cada intervalo agrupa los ejercicios marcados «mismo minuto que el anterior» (o todos si es un complex)
+    const slots: LogTemplateRow[][] = [];
+    t.forEach((row, i) => {
+      const join = i > 0 && !row.rest && !t[i - 1].rest && (b.together || row.withPrev);
+      if (join) slots[slots.length - 1].push(row); else slots.push([row]);
+    });
+    const rounds = b.durationMin ? Math.max(1, Math.round((b.durationMin * 60) / iv / slots.length)) : b.rounds ?? 1;   // la duración manda
     b.rounds = rounds;
-    let minute = 0;
-    for (let r = 0; r < rounds; r++) for (const row of t) {
-      const a = minute + 1, z = minute + iv / 60;
-      b.groups.push({ id: nid('g'), label: `${z > a ? `Min ${a}–${z}` : `Min ${a}`} · R${row.round ?? r + 1}`, rows: [rowFromTemplate(row, undefined, r)] });
-      minute += iv / 60;
+    const f = (m: number) => `${Math.floor(m + 1e-9)}${Math.round((m % 1) * 60) ? `'${String(Math.round((m % 1) * 60)).padStart(2, '0')}` : ''}`;
+    let sec = 0;
+    for (let r = 0; r < rounds; r++) for (const sl of slots) {
+      const a0 = sec / 60, z0 = (sec + iv) / 60;
+      const lab = iv % 60 === 0 && iv === 60 ? `Min ${a0 + 1}` : iv % 60 === 0 ? `Min ${a0 + 1}–${z0}` : `${f(a0)}–${f(z0)}`;
+      b.groups.push({ id: nid('g'), label: `${lab} · R${sl[0].round ?? r + 1}`, rows: sl.map((row) => rowFromTemplate(row, undefined, r)) });
+      sec += iv;
     }
     return b;
   }

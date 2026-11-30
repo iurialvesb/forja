@@ -246,6 +246,15 @@ export function parseWorkoutText(text: string): ParsedWorkout & { unparsed: stri
     }
     const clean = line.replace(/^[\s\-–•*·>]+/, '').trim();
     if (REST_RE.test(clean)) { if (!cur) cur = { kind: 'wod', items: [], rests: 0 }; cur.rests++; return; }
+    // "1 Power Clean + 2 Front Squat": complex dentro del mismo intervalo
+    if (/\s\+\s/.test(line)) {
+      const parts = line.split(/\s+\+\s+/).map((x) => parseItem(x));
+      if (parts.length > 1 && parts.every((x) => x?.exercise)) {
+        if (!cur) cur = { kind: 'strength', items: [], rests: 0 };
+        parts.forEach((x, k) => { if (k) x!.withPrev = true; cur!.items.push(x!); });
+        return;
+      }
+    }
     const it = parseItem(line);
     if (!it || !it.exercise) { out.unparsed.push(line); return; }
     if (!cur) cur = { kind: 'wod', items: [], rests: 0 };
@@ -304,7 +313,7 @@ function finalizeFmt(sec: Sec, out: ParsedWorkout, nRounds: number | undefined, 
   if (f.timeCapMin) sec.timeCapMin = f.timeCapMin;
   if (f.format === 'emom') {
     sec.emomIntervalS = f.intervalS ?? 60;
-    const slots = (sec.complex || f.every) ? 1 + sec.rests : sec.items.filter((i) => !i.round || i.round === 1).length + (sec.groups && !nRounds && sec.groups.length > 1 ? Math.round(sec.rests / sec.groups.length) : sec.rests);
+    const slots = (sec.complex || f.every) ? 1 + sec.rests : sec.items.filter((i) => (!i.round || i.round === 1) && !i.withPrev).length + (sec.groups && !nRounds && sec.groups.length > 1 ? Math.round(sec.rests / sec.groups.length) : sec.rests);
     if (!f.rounds && nRounds) f.rounds = nRounds;                       // cada línea (incluidos descansos) ocupa un intervalo
     const totalIntervals = f.durationMin ? Math.round((f.durationMin * 60) / sec.emomIntervalS) : undefined;
     sec.durationMin = f.durationMin ?? (f.rounds && slots ? (f.rounds * slots * sec.emomIntervalS) / 60 : undefined);

@@ -3,6 +3,7 @@
 Estado: ✅ hecho · 🔜 siguiente · 💡 idea
 
 ## Hecho
+- EMOM flexible: complex, ejercicios en el mismo intervalo y «cada 1'45\"» por rondas.
 | Área | Estado |
 |---|---|
 | Plan adaptativo (running + CrossFit + HYROX), readiness, fatiga de piernas, reconciliación plan ↔ realizado | ✅ |

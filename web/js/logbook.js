@@ -160,9 +160,9 @@ function summaryLines(d) {
   });
 }
 function fmtLabel(b) {
-  const iv = b.intervalS && b.intervalS !== 60 ? ` cada ${b.intervalS / 60}'` : '';
+  const iv = b.intervalS && b.intervalS !== 60 ? ` cada ${clock(b.intervalS)}` : '';
   switch (b.format) {
-    case 'emom': return `EMOM ${b.durationMin ?? (b.groups.length * (b.intervalS ?? 60)) / 60}'${iv} · ${b.rounds ?? '?'} rondas`;
+    case 'emom': return `EMOM ${clock(b.groups.length * (b.intervalS ?? 60))}${iv} · ${b.rounds ?? '?'} rondas`;
     case 'amrap': return `AMRAP ${b.durationMin ?? '?'}'`;
     case 'for_time': return `For Time${b.rounds > 1 ? ` · ${b.rounds} rondas` : ''}${b.scheme ? ` · ${b.scheme.join('-')}` : ''}${b.timeCapS ? ` · cap ${b.timeCapS / 60}'` : ''}`;
     case 'rounds': return `${b.rounds ?? '?'} rondas`;
@@ -202,19 +202,29 @@ function blockResult(bi, b) {
   return '';
 }
 
+const clock = (s) => `${Math.floor(s / 60)}'${s % 60 ? `${String(s % 60).padStart(2, '0')}"` : ''}`;
+function emomSummary(b) {
+  const iv = b.intervalS ?? 60; let slots = 0;
+  b.template.forEach((r, i) => { if (!(i > 0 && !r.rest && !b.template[i - 1].rest && (b.together || r.withPrev))) slots++; });
+  slots = Math.max(1, slots);
+  const rounds = b.durationMin ? Math.max(1, Math.round((b.durationMin * 60) / iv / slots)) : b.rounds ?? 1;
+  return `${rounds} ronda${rounds > 1 ? 's' : ''} × ${slots} intervalo${slots > 1 ? 's' : ''} de ${clock(iv)} = ${clock(rounds * slots * iv)} en total`;
+}
 function structureEditor(bi, b) {
   const dl = 'exlist';
   return html`<div class="card tight well">
     <div class="grid2"><div><label>Apartado</label><select data-sf="part" data-b="${bi}">${PARTS.map(([k, l]) => html`<option value="${k}" ${b.part === k ? 'selected' : ''}>${l}</option>`)}</select></div>
       <div><label>Formato</label><select data-sf="format" data-b="${bi}">${FORMATS.map(([k, l]) => html`<option value="${k}" ${b.format === k ? 'selected' : ''}>${l}</option>`)}</select></div></div>
-    <div class="grid2"><div><label>${b.format === 'emom' ? 'Rondas (si pones minutos, salen de ellos)' : 'Rondas / series'}</label><input class="num" data-sf="rounds" data-b="${bi}" value="${b.rounds ?? ''}" ${b.format === 'emom' && b.durationMin ? 'disabled' : ''}></div>
+    <div class="grid2"><div><label>${b.format === 'emom' ? 'Rondas' : 'Rondas / series'}</label><input class="num" data-sf="rounds" data-b="${bi}" value="${b.rounds ?? ''}"></div>
       <div><label>Minutos (duración o cap)</label><input class="num" data-sf="minutes" data-b="${bi}" value="${b.format === 'amrap' || b.format === 'emom' ? b.durationMin ?? '' : b.timeCapS ? b.timeCapS / 60 : ''}"></div></div>
     ${b.format === 'emom' ? html`<label>Cada cuántos segundos (EMOM = 60, E2MOM = 120, 1'45" = 105)</label><input class="num" data-sf="interval" data-b="${bi}" value="${b.intervalS ?? 60}">
       <label class="row" style="gap:8px;margin-top:8px"><input type="checkbox" data-sf="together" data-b="${bi}" ${b.together ? 'checked' : ''}> Todos los ejercicios en cada intervalo (complex)</label>` : ''}
+    ${b.format === 'emom' ? html`<p class="small" style="margin:8px 0 0"><b>Así queda:</b> ${emomSummary(b)}</p>` : ''}
     <label>Ejercicios de una ronda</label>
     ${b.template.map((t, ti) => html`<div style="margin:6px 0;padding-bottom:6px;border-bottom:1px solid var(--line)"><div class="row" style="gap:6px">
       <input class="grow" list="${dl}" data-tf="exercise" data-b="${bi}" data-t="${ti}" value="${t.exercise}" placeholder="Ejercicio" ${t.rest ? 'disabled' : ''}>
       <button class="sm ghost" data-act="${act(() => { b.template.splice(ti, 1); draw(); })}">✕</button></div>
+      ${b.format === 'emom' && ti > 0 && !t.rest && !b.template[ti - 1].rest && !b.together ? html`<label class="row xs" style="gap:8px;margin-top:4px"><input type="checkbox" data-tf="withPrev" data-b="${bi}" data-t="${ti}" ${t.withPrev ? 'checked' : ''}> En el mismo intervalo que el anterior</label>` : ''}
       ${t.rest ? '' : html`<div class="row" style="gap:6px;margin-top:4px"><input class="num" data-tf="target" data-b="${bi}" data-t="${ti}" value="${t.scheme ? t.scheme.join('-') : t.target ?? ''}" placeholder="cantidad" style="width:90px">
       <select data-tf="unit" data-b="${bi}" data-t="${ti}" style="width:auto">${Object.keys(UNIT).map((u) => html`<option ${t.unit === u ? 'selected' : ''}>${u}</option>`)}</select>
       <input class="num grow" data-tf="kg" data-b="${bi}" data-t="${ti}" value="${t.targetKg ?? (t.targetPct != null ? `${t.targetPct}%` : t.targetText ?? '')}" placeholder="kg o %"></div>`}</div>`)}
@@ -363,10 +373,11 @@ function bindInputs() {
       const b = D.blocks[+ds.b]; const v = t.value;
       if (ds.sf === 'part') b.part = v;
       if (ds.sf === 'format') { b.format = v; if (v === 'emom') b.intervalS ??= 60; if (e.type === 'change') draw(); }
-      if (ds.sf === 'rounds') b.rounds = num(v);
+      if (ds.sf === 'rounds') { b.rounds = num(v); if (b.format === 'emom') b.durationMin = undefined; }   // en EMOM, lo último que tocas manda
       if (ds.sf === 'minutes') { const m = num(v); if (b.format === 'amrap' || b.format === 'emom') b.durationMin = m; else b.timeCapS = m ? m * 60 : undefined; }
       if (ds.sf === 'interval') b.intervalS = num(v) ?? 60;
       if (ds.sf === 'together') b.together = t.checked || undefined;
+      if (['rounds', 'minutes', 'interval', 'together'].includes(ds.sf) && b.format === 'emom' && e.type === 'change') { regroup(b); persist(); draw(); return; }
       persist(); return;
     }
     if (ds.tf) {
@@ -374,6 +385,7 @@ function bindInputs() {
       if (ds.tf === 'exercise') tr.exercise = v ? displayName(v) === v ? v : displayName(v) : v;
       if (ds.tf === 'target') { const parts = v.split(/[-/]/).map(num).filter((x) => x != null); if (parts.length > 1) { tr.scheme = parts; tr.target = parts[0]; } else { tr.scheme = undefined; tr.target = parts[0]; } }
       if (ds.tf === 'unit') tr.unit = v;
+      if (ds.tf === 'withPrev') { tr.withPrev = t.checked || undefined; if (e.type === 'change') { regroup(b); persist(); draw(); return; } }
       if (ds.tf === 'kg') { tr.targetKg = tr.targetPct = tr.targetText = undefined; const pct = v.match(/^(\d+(?:[.,]\d+)?)\s*%$/); if (pct) tr.targetPct = num(pct[1]); else if (num(v) != null) tr.targetKg = num(v); else if (v) tr.targetText = v; }
       persist(); return;
     }
