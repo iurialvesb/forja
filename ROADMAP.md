@@ -3,7 +3,6 @@
 Estado: ✅ hecho · 🔜 siguiente · 💡 idea
 
 ## Hecho
-- EMOM flexible: complex, ejercicios en el mismo intervalo y «cada 1'45\"» por rondas.
 | Área | Estado |
 |---|---|
 | Plan adaptativo (running + CrossFit + HYROX), readiness, fatiga de piernas, reconciliación plan ↔ realizado | ✅ |
@@ -21,6 +20,7 @@ Estado: ✅ hecho · 🔜 siguiente · 💡 idea
 | Coach con modelo Pro (Gemini de pago) y Flash de reserva | ✅ |
 | Gráficos con paleta validada, tooltip táctil/teclado, leyendas y tabla «Ver datos» | ✅ |
 | Catálogo CrossFit ampliado (159 ejercicios), rondas escritas una a una e intervalos ON/OFF | ✅ |
+| EMOM flexible: complex, ejercicios en el mismo intervalo, «cada 1'45"» por rondas | ✅ |
 
 ## Siguiente
 | Área | Por qué |
