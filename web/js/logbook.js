@@ -207,9 +207,10 @@ function structureEditor(bi, b) {
   return html`<div class="card tight well">
     <div class="grid2"><div><label>Apartado</label><select data-sf="part" data-b="${bi}">${PARTS.map(([k, l]) => html`<option value="${k}" ${b.part === k ? 'selected' : ''}>${l}</option>`)}</select></div>
       <div><label>Formato</label><select data-sf="format" data-b="${bi}">${FORMATS.map(([k, l]) => html`<option value="${k}" ${b.format === k ? 'selected' : ''}>${l}</option>`)}</select></div></div>
-    <div class="grid2"><div><label>${b.format === 'emom' ? 'Rondas (salen de los minutos)' : 'Rondas / series'}</label><input class="num" data-sf="rounds" data-b="${bi}" value="${b.rounds ?? ''}" ${b.format === 'emom' && b.durationMin ? 'disabled' : ''}></div>
+    <div class="grid2"><div><label>${b.format === 'emom' ? 'Rondas (si pones minutos, salen de ellos)' : 'Rondas / series'}</label><input class="num" data-sf="rounds" data-b="${bi}" value="${b.rounds ?? ''}" ${b.format === 'emom' && b.durationMin ? 'disabled' : ''}></div>
       <div><label>Minutos (duración o cap)</label><input class="num" data-sf="minutes" data-b="${bi}" value="${b.format === 'amrap' || b.format === 'emom' ? b.durationMin ?? '' : b.timeCapS ? b.timeCapS / 60 : ''}"></div></div>
-    ${b.format === 'emom' ? html`<label>Cada cuántos segundos (EMOM = 60, E2MOM = 120)</label><input class="num" data-sf="interval" data-b="${bi}" value="${b.intervalS ?? 60}">` : ''}
+    ${b.format === 'emom' ? html`<label>Cada cuántos segundos (EMOM = 60, E2MOM = 120, 1'45" = 105)</label><input class="num" data-sf="interval" data-b="${bi}" value="${b.intervalS ?? 60}">
+      <label class="row" style="gap:8px;margin-top:8px"><input type="checkbox" data-sf="together" data-b="${bi}" ${b.together ? 'checked' : ''}> Todos los ejercicios en cada intervalo (complex)</label>` : ''}
     <label>Ejercicios de una ronda</label>
     ${b.template.map((t, ti) => html`<div style="margin:6px 0;padding-bottom:6px;border-bottom:1px solid var(--line)"><div class="row" style="gap:6px">
       <input class="grow" list="${dl}" data-tf="exercise" data-b="${bi}" data-t="${ti}" value="${t.exercise}" placeholder="Ejercicio" ${t.rest ? 'disabled' : ''}>
@@ -365,6 +366,7 @@ function bindInputs() {
       if (ds.sf === 'rounds') b.rounds = num(v);
       if (ds.sf === 'minutes') { const m = num(v); if (b.format === 'amrap' || b.format === 'emom') b.durationMin = m; else b.timeCapS = m ? m * 60 : undefined; }
       if (ds.sf === 'interval') b.intervalS = num(v) ?? 60;
+      if (ds.sf === 'together') b.together = t.checked || undefined;
       persist(); return;
     }
     if (ds.tf) {

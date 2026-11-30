@@ -131,3 +131,10 @@ test('Complex cada 1\'45" × 6 rondas + AMRAP como WOD', () => {
   assert.equal(f.items.length, 3); assert.match(f.notes ?? '', /sin soltar/);
   assert.equal(w.kind, 'wod'); assert.equal(w.format, 'amrap'); assert.equal(w.durationMin, 16);
 });
+
+test('Complex: hoja de registro con una ronda por intervalo y los 3 movimientos dentro', () => {
+  const p = parseWorkoutText(`FUERZA\nCLEAN COMPLEX\nCADA 1'45” - 6 RONDAS\n1 CLEAN\n1 JERK\n2 FRONT SQUAT`);
+  const b = buildBlock(p.sections[0] as any);
+  assert.equal(b.together, true); assert.equal(b.rounds, 6); assert.equal(b.groups.length, 6);
+  assert.equal(b.groups[0].rows.length, 3); assert.match(b.groups[1].label, /Ronda 2 · 1'45–3'30/);
+});

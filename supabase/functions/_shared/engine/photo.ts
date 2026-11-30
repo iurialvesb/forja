@@ -26,6 +26,7 @@ export interface ParsedSection {
   timeCapMin?: number;
   rounds?: number;
   emomIntervalS?: number;
+  together?: boolean;            // todos los ejercicios dentro de cada intervalo (complex), no uno por minuto
   durationMin?: number;
   restS?: number;
   items: ParsedItem[];

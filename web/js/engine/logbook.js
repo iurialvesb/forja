@@ -42,6 +42,7 @@ import { hyroxStations,                    } from './hyrox.js';
                   
                        
                      
+                                                                                          
                     
                                            
                                                                                 
@@ -113,7 +114,7 @@ export function buildBlock(sec                                    )           {
   const part = partOf(sec.kind, sec.items);
   const b           = {
     id: nid('b'), part, kind: sec.kind, format: sec.format, title: sec.title ?? KIND_TITLE[sec.kind], scaling: 'rx',
-    rounds: sec.rounds, durationMin: sec.durationMin, intervalS: sec.emomIntervalS, timeCapS: sec.timeCapMin ? sec.timeCapMin * 60 : undefined,
+    rounds: sec.rounds, durationMin: sec.durationMin, intervalS: sec.emomIntervalS, together: sec.together || undefined, timeCapS: sec.timeCapMin ? sec.timeCapMin * 60 : undefined,
     template: tpl, groups: [], addable: null, result: {}, notes: sec.notes,
   };
   // Descansos de EMOM ("- REST" en la pizarra): el motor de texto los cuenta en notes ("N minuto(s) de descanso por ronda").
@@ -134,6 +135,16 @@ export function regroup(b          ) {
   if (!t.length) return b;
   const schemes = t.map((x) => x.scheme ?? []);
   if (b.format === 'emom') {
+    if (b.together) {
+      const rounds = b.durationMin ? Math.max(1, Math.round((b.durationMin * 60) / iv)) : b.rounds ?? 1;
+      b.rounds = rounds;
+      for (let r = 0; r < rounds; r++) {
+        const a = (r * iv) / 60, z = ((r + 1) * iv) / 60;
+        const f = (m        ) => `${Math.floor(m)}${m % 1 ? `'${String(Math.round((m % 1) * 60)).padStart(2, '0')}` : ''}`;
+        b.groups.push({ id: nid('g'), label: `Ronda ${r + 1} · ${f(a)}–${f(z)}`, rows: t.map((row) => rowFromTemplate(row, undefined, r)) });
+      }
+      return b;
+    }
     const slots = t.length;
     const rounds = b.durationMin ? Math.max(1, Math.floor((b.durationMin * 60) / iv / slots)) : b.rounds ?? 1;   // la duración manda
     b.rounds = rounds;

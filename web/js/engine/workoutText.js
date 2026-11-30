@@ -342,6 +342,7 @@ function stripInternal(s     )                {
   const { rests: _r, fmt: _f, groups: _g, prose: _p, complex: _c, ...rest } = s;
   void _c;
   void _r; void _f; void _g; void _p;
+  if (s.complex || s.fmt?.every) (rest                 ).together = true;
   return rest;
 }
 
