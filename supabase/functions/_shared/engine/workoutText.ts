@@ -34,11 +34,11 @@ function headerKind(line: string): BlockKind | null {
   return null;
 }
 
-interface Fmt { format: BlockFormat; workS?: number; restS?: number; durationMin?: number; intervalS?: number; rounds?: number; timeCapMin?: number; setsReps?: { sets: number; reps: number }; scheme?: string }
+interface Fmt { format: BlockFormat; every?: boolean; workS?: number; restS?: number; durationMin?: number; intervalS?: number; rounds?: number; timeCapMin?: number; setsReps?: { sets: number; reps: number }; scheme?: string }
 
 /** Detecta una línea de formato: "EMOM 24' (4R)", "E2MOM 12", "AMRAP 15 min", "5 RFT", "FOR TIME (TC 12')", "5x5", "TABATA". */
 export function parseFormat(line: string): Fmt | null {
-  const t = line.toUpperCase().replace(/[’´`]/g, "'").replace(/MINUTOS?|MINS?|MIN\b/g, "'");
+  const t = line.toUpperCase().replace(/[’´`′]/g, "'").replace(/[”“″]/g, '"').replace(/MINUTOS?|MINS?|MIN\b/g, "'");
   let m: RegExpMatchArray | null;
   const cap = t.match(/(?:TC|CAP|TIME ?CAP)\s*:?\s*(\d+)/);
   const rr = t.match(/\(\s*(\d+)\s*(?:R|RONDAS?|ROUNDS?|SETS?|VUELTAS?)\s*\)|[X×]\s*(\d+)\s*(?:R|RONDAS?|ROUNDS?)\b/);
@@ -48,9 +48,14 @@ export function parseFormat(line: string): Fmt | null {
     const every = m[1] ? Number(m[1]) : 1;
     return { format: 'emom', intervalS: every * 60, durationMin: m[2] ? Number(m[2]) : undefined, rounds: roundsParen };
   }
-  if ((m = t.match(/\bEVERY\s*(\d+)(?::(\d+))?\s*'?\s*(?:X|FOR)?\s*(\d+)?/)) || (m = t.match(/\bCADA\s*(\d+)(?::(\d+))?\s*'?\s*(?:X|DURANTE)?\s*(\d+)?/))) {
-    const iv = Number(m[1]) * 60 + (m[2] ? Number(m[2]) : 0);
-    return { format: 'emom', intervalS: iv, durationMin: m[3] && Number(m[3]) > 6 ? Number(m[3]) : undefined, rounds: m[3] && Number(m[3]) <= 6 ? Number(m[3]) : roundsParen };
+  // "CADA 1'45" - 6 RONDAS", "EVERY 2:30 X 5", "CADA 90" X 8", "CADA 3' DURANTE 15'"
+  if ((m = t.match(/\b(?:EVERY|CADA)\s+(\d+)\s*(?:(?:'|:)\s*(\d{1,2})?\s*(?:''|")?|(''|"|SEG\b|SECS?\b|S\b))/))) {
+    const iv = m[3] ? Number(m[1]) : Number(m[1]) * 60 + (m[2] ? Number(m[2]) : 0);
+    const after = t.slice((m.index ?? 0) + m[0].length);
+    const r = after.match(/(\d+)\s*(?:RONDAS?|ROUNDS?|R\b|SETS?|SERIES|VECES|VUELTAS?)/) ?? after.match(/^\s*[-–X×]?\s*(\d+)\s*$/);
+    const d = after.match(/(?:DURANTE|FOR|X|-)?\s*(\d+)\s*'(?!\s*\d)/);
+    const rounds = r ? Number(r[1]) : roundsParen;
+    return { format: 'emom', intervalS: iv, every: true, rounds, durationMin: !rounds && d ? Number(d[1]) : undefined };
   }
   if ((m = t.match(/(\d+)\s*'?\s*AMRAP\b/))) return { format: 'amrap', durationMin: Number(m[1]), timeCapMin: Number(m[1]) };
   if ((m = t.match(/\bAMRAP\s*(?:DE\s*)?(\d+)?/))) return { format: 'amrap', durationMin: m[1] ? Number(m[1]) : undefined, timeCapMin: m[1] ? Number(m[1]) : undefined };
@@ -80,7 +85,7 @@ const ROUND_RE = /^(?:ronda|round|rd|vuelta|intervalo|interval|bloque|tanda)\s*#
 /** Frase explicativa ("Cada intervalo comienza con…", "Después, realizar máximas repeticiones…"): va a notas, no es un ejercicio. */
 const isProse = (l: string) => !/^[\-–•*·]?\s*\d/.test(l) && (l.split(/\s+/).length >= 9 || /^(nota|notas|note|objetivo|stimulus|estimulo|estímulo|idea|cada (ronda|intervalo|vuelta|minuto)|despues|después|realizar|realiza|el objetivo)\b/i.test(l));
 
-type Sec = ParsedSection & { rests: number; fmt?: Fmt; groups?: { start: number; rests: number }[]; prose?: string[] };
+type Sec = ParsedSection & { complex?: boolean; rests: number; fmt?: Fmt; groups?: { start: number; rests: number }[]; prose?: string[] };
 
 /** Extrae cargas de cualquier parte de la línea: "@ 50 kg", "50kg", "16KG", "43/29", "@75%", "2x22.5kg", "135 lb". */
 function extractLoad(s: string): { rest: string; loadKg?: number; loadText?: string } {
@@ -204,11 +209,18 @@ export function parseWorkoutText(text: string): ParsedWorkout & { unparsed: stri
       return;
     }
     if (fmtLine && !/^[\-–•*·]/.test(line) && !(fmtLine.format === 'sets' && cur?.fmt)) {
-      if (!cur || cur.fmt || cur.items.length) { const kind: BlockKind = cur?.kind ?? (fmtLine.format === 'sets' ? 'strength' : 'wod'); close(); cur = { kind, items: [], rests: 0 }; }
+      if (!cur || cur.fmt || cur.items.length) { const metcon = ['amrap', 'for_time', 'rounds', 'chipper', 'intervals', 'tabata'].includes(fmtLine.format);
+        const kind: BlockKind = cur && (cur.fmt || cur.items.length) && metcon && cur.kind !== 'wod' ? 'wod' : cur?.kind ?? (fmtLine.format === 'sets' ? 'strength' : 'wod'); close(); cur = { kind, items: [], rests: 0 }; }
       cur!.fmt = fmtLine; cur!.title = cur!.title ?? KIND_LABEL[cur!.kind];
       // Formato y ejercicio en la misma línea: "5x5 back squat @80kg", "21-15-9 thrusters 43/29"
       const sameLine = line.replace(/^\s*\d+\s*[x×]\s*\d+\s*/i, '').trim();
       if (fmtLine.format === 'sets' && sameLine && sameLine !== line.trim()) { const it = parseItem(sameLine); if (it?.exercise) cur!.items.push(it); }
+      return;
+    }
+    // "CLEAN COMPLEX": encadenado sin soltar la barra; todos los movimientos van dentro del mismo intervalo
+    if (/\bcomplex\b/i.test(line) && !/\d/.test(line)) {
+      if (!cur || cur.fmt || cur.items.length) { close(); cur = { kind: 'strength', items: [], rests: 0, title: KIND_LABEL.strength }; }
+      cur.complex = true; (cur.prose ??= []).push(`${line.replace(/\s+/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())}: sin soltar la barra`);
       return;
     }
     if (isProse(line)) { if (cur) (cur.prose ??= []).push(line.replace(/\.$/, '')); else out.title ??= line; return; }
@@ -292,7 +304,7 @@ function finalizeFmt(sec: Sec, out: ParsedWorkout, nRounds: number | undefined, 
   if (f.timeCapMin) sec.timeCapMin = f.timeCapMin;
   if (f.format === 'emom') {
     sec.emomIntervalS = f.intervalS ?? 60;
-    const slots = sec.items.filter((i) => !i.round || i.round === 1).length + (sec.groups && !nRounds && sec.groups.length > 1 ? Math.round(sec.rests / sec.groups.length) : sec.rests);
+    const slots = (sec.complex || f.every) ? 1 + sec.rests : sec.items.filter((i) => !i.round || i.round === 1).length + (sec.groups && !nRounds && sec.groups.length > 1 ? Math.round(sec.rests / sec.groups.length) : sec.rests);
     if (!f.rounds && nRounds) f.rounds = nRounds;                       // cada línea (incluidos descansos) ocupa un intervalo
     const totalIntervals = f.durationMin ? Math.round((f.durationMin * 60) / sec.emomIntervalS) : undefined;
     sec.durationMin = f.durationMin ?? (f.rounds && slots ? (f.rounds * slots * sec.emomIntervalS) / 60 : undefined);
@@ -326,16 +338,18 @@ function finalizeFmt(sec: Sec, out: ParsedWorkout, nRounds: number | undefined, 
 }
 
 function stripInternal(s: Sec): ParsedSection {
-  const { rests: _r, fmt: _f, groups: _g, prose: _p, ...rest } = s;
+  const { rests: _r, fmt: _f, groups: _g, prose: _p, complex: _c, ...rest } = s;
+  void _c;
   void _r; void _f; void _g; void _p;
   return rest;
 }
 
+const mmss = (sec: number) => `${Math.floor(sec / 60)}'${sec % 60 ? `${String(Math.round(sec % 60)).padStart(2, '0')}"` : ''}`;
 /** Volumen resultante (para mostrar al usuario lo que se ha entendido antes de guardar). */
 export function describeParsed(p: ParsedWorkout): string[] {
   return p.sections.map((s) => {
     const mult = s.rounds ?? 1;
-    const fmt = s.format === 'intervals' ? `Intervalos${s.durationMin ? ` ${s.durationMin}'` : ''}${s.rounds ? ` (${s.rounds} rondas)` : ''}` : s.format === 'emom' ? `EMOM ${s.durationMin ?? '?'}' (${mult} rondas${s.emomIntervalS && s.emomIntervalS !== 60 ? `, cada ${s.emomIntervalS / 60}'` : ''})` : s.format === 'amrap' ? `AMRAP ${s.durationMin ?? '?'}'` : s.format === 'for_time' ? `For Time${s.rounds ? ` ${s.rounds} rondas` : ''}${s.timeCapMin ? ` (cap ${s.timeCapMin}')` : ''}` : s.format ?? '';
+    const fmt = s.format === 'intervals' ? `Intervalos${s.durationMin ? ` ${s.durationMin}'` : ''}${s.rounds ? ` (${s.rounds} rondas)` : ''}` : s.format === 'emom' ? `EMOM ${s.durationMin != null ? mmss(s.durationMin * 60) : '?'} (${mult} rondas${s.emomIntervalS && s.emomIntervalS !== 60 ? `, cada ${mmss(s.emomIntervalS)}` : ''})` : s.format === 'amrap' ? `AMRAP ${s.durationMin ?? '?'}'` : s.format === 'for_time' ? `For Time${s.rounds ? ` ${s.rounds} rondas` : ''}${s.timeCapMin ? ` (cap ${s.timeCapMin}')` : ''}` : s.format ?? '';
     const items = s.items.map((i) => {
       const total = i.repScheme ? i.repScheme.split('-').map(Number).reduce((a, b) => a + b, 0) : (i.reps ?? 0) * (s.format === 'emom' || s.format === 'rounds' || s.rounds ? mult : 1);
       const qty = i.calories != null ? `${i.calories * mult} cal` : i.distanceM != null ? `${i.distanceM * mult} m` : total ? `${total} reps` : i.durationS ? `${(i.durationS * mult) / 60}'` : '';

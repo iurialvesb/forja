@@ -48,6 +48,8 @@ Reglas estrictas:
 - Abreviaturas habituales: T2B, C2B, K2E, K2C, HSPU, DU, KBS, WB, BJ, BJO, BBJO, BOB, BFB, BMU, RMU, OHS, PC, PS, SC, HPC, HSC, C&J, S2OH, G2OH, DL, FS, BS, SP, PP, PJ, SJ, TGU.
 - Respeta la variante exacta del ejercicio con el nombre de la lista (Push Jerk ≠ Split Jerk ≠ Power Jerk; Hang Power Clean ≠ Hang Squat Clean; Burpees Over Bar ≠ Burpees).
 - Si las rondas se escriben una a una y son iguales, da una ronda tipo con "rounds" = N; si el peso cambia en alguna ronda, indícalo en notes. Si cada ronda es distinta, lista todas las filas.
+- "X COMPLEX" + "CADA 1'45" - 6 RONDAS": es un complex (todos los movimientos encadenados sin soltar la barra dentro del MISMO intervalo). format "emom", emomIntervalS 105, rounds 6, durationMin 10.5; kind "strength"; cada movimiento es un item con sus reps por ronda; notes "Complex: sin soltar la barra".
+- Un AMRAP/For Time que sigue a un bloque de fuerza es un bloque aparte de kind "wod".
 - Intervalos "2' ON / 1' OFF": format "intervals", durationMin total y restS del descanso. Las frases explicativas van en notes de la sección.
 - Para capturas de apps (Strava, Apple Fitness, apps de gimnasio) rellena "metrics" con los datos visibles.
 - El resultado del usuario (tiempo, rondas) normalmente no está en la pizarra: no lo supongas.

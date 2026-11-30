@@ -122,3 +122,12 @@ test('todo ejercicio del catálogo existe en la base de datos (alguna migración
   const missing = EXERCISES.filter((e) => !sql.includes(`('${e.id}',`)).map((e) => e.id);
   assert.deepEqual(missing, [], 'Falta una migración con estos ejercicios (node scripts/gen-seed.ts y copia a una migración nueva)');
 });
+
+test('Complex cada 1\'45" × 6 rondas + AMRAP como WOD', () => {
+  const p = parseWorkoutText(`FUERZA / Técnica\nCLEAN COMPLEX\nCADA 1'45” - 6 RONDAS\n1 CLEAN\n1 JERK\n2 FRONT SQUAT\n\nAMRAP 16'\n* 60 saltos simples\n* 15 DEVIL PRESS (1x 12,5kg)\n* 15 WB\n* 15 Pull UP`);
+  assert.equal(p.sections.length, 2);
+  const [f, w] = p.sections;
+  assert.equal(f.kind, 'strength'); assert.equal(f.format, 'emom'); assert.equal(f.emomIntervalS, 105); assert.equal(f.rounds, 6); assert.equal(f.durationMin, 10.5);
+  assert.equal(f.items.length, 3); assert.match(f.notes ?? '', /sin soltar/);
+  assert.equal(w.kind, 'wod'); assert.equal(w.format, 'amrap'); assert.equal(w.durationMin, 16);
+});
